@@ -1,7 +1,7 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { db } from "./db.js";
+import { db } from "./src/db.js";
 
 export const rutasAuth = express.Router();
 

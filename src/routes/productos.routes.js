@@ -1,15 +1,12 @@
 import express from "express";
-import { db } from "./db.js";
-import { rutasAuth } from "./auth.js";
-import { verificarToken, soloAdmin } from "./middlewares.js";
+import { db } from "../db.js";
+import { verificarToken, soloAdmin } from "../middlewares/auth.middleware.js";
+import { nombreValido, numeroValido } from "../validaciones.js";
 
-const app = express();
-app.set("json spaces", 2);
-app.use(express.json());
-app.use(rutasAuth);
+export const productosRouter = express.Router();
 
 // GET /productos  (opcional: ?max=50000)
-app.get("/productos", async function (req, res) {
+productosRouter.get("/", async function (req, res) {
     try {
         const max = req.query.max;
 
@@ -34,7 +31,7 @@ app.get("/productos", async function (req, res) {
 });
 
 // GET /productos/:id
-app.get("/productos/:id", async function (req, res) {
+productosRouter.get("/:id", async function (req, res) {
     try {
         const id = Number(req.params.id);
 
@@ -54,13 +51,13 @@ app.get("/productos/:id", async function (req, res) {
     }
 });
 
-// POST /productos
-app.post("/productos", verificarToken, async function (req, res) {
+// POST /productos  (requiere token)
+productosRouter.post("/", verificarToken, async function (req, res) {
     try {
         const nombre = req.body.nombre;
         const precio = req.body.precio;
 
-        if (!nombre || typeof precio !== "number" || precio < 0) {
+        if (!nombreValido(nombre) || !numeroValido(precio)) {
             return res.status(400).json({ error: "Faltan datos o no son válidos" });
         }
 
@@ -82,8 +79,8 @@ app.post("/productos", verificarToken, async function (req, res) {
     }
 });
 
-// PUT /productos/:id  (reemplaza todo el producto)
-app.put("/productos/:id", verificarToken, async function (req, res) {
+// PUT /productos/:id  (requiere token, reemplaza todo el producto)
+productosRouter.put("/:id", verificarToken, async function (req, res) {
     try {
         const id = Number(req.params.id);
         const nombre = req.body.nombre;
@@ -98,7 +95,7 @@ app.put("/productos/:id", verificarToken, async function (req, res) {
             return res.status(404).json({ error: "No existe" });
         }
 
-        if (!nombre || typeof precio !== "number" || precio < 0 || typeof stock !== "number" || stock < 0) {
+        if (!nombreValido(nombre) || !numeroValido(precio) || !numeroValido(stock)) {
             return res.status(400).json({ error: "Faltan datos o no son válidos" });
         }
 
@@ -114,8 +111,8 @@ app.put("/productos/:id", verificarToken, async function (req, res) {
     }
 });
 
-// PATCH /productos/:id  (cambia solo los campos enviados)
-app.patch("/productos/:id", verificarToken, async function (req, res) {
+// PATCH /productos/:id  (requiere token, cambia solo los campos enviados)
+productosRouter.patch("/:id", verificarToken, async function (req, res) {
     try {
         const id = Number(req.params.id);
         const nombre = req.body.nombre;
@@ -133,13 +130,13 @@ app.patch("/productos/:id", verificarToken, async function (req, res) {
         if (nombre === undefined && precio === undefined && stock === undefined) {
             return res.status(400).json({ error: "No enviaste ningún campo" });
         }
-        if (nombre !== undefined && !nombre) {
+        if (nombre !== undefined && !nombreValido(nombre)) {
             return res.status(400).json({ error: "Nombre no válido" });
         }
-        if (precio !== undefined && (typeof precio !== "number" || precio < 0)) {
+        if (precio !== undefined && !numeroValido(precio)) {
             return res.status(400).json({ error: "Precio no válido" });
         }
-        if (stock !== undefined && (typeof stock !== "number" || stock < 0)) {
+        if (stock !== undefined && !numeroValido(stock)) {
             return res.status(400).json({ error: "Stock no válido" });
         }
 
@@ -167,8 +164,8 @@ app.patch("/productos/:id", verificarToken, async function (req, res) {
     }
 });
 
-// DELETE /productos/:id
-app.delete("/productos/:id", verificarToken, soloAdmin, async function (req, res) {
+// DELETE /productos/:id  (requiere token y rol admin)
+productosRouter.delete("/:id", verificarToken, soloAdmin, async function (req, res) {
     try {
         const id = Number(req.params.id);
 
@@ -185,8 +182,4 @@ app.delete("/productos/:id", verificarToken, soloAdmin, async function (req, res
         console.log(error);
         res.status(500).json({ error: "Error en el servidor" });
     }
-});
-
-app.listen(3000, function () {
-    console.log("Servidor listo");
 });
